@@ -13,19 +13,23 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { formatCurrency } from "@/lib/utils";
-import type { Category, Expense } from "@/lib/types";
-import { Plus, Trash2, Search, Filter } from "lucide-react";
+import { formatCurrency, getMonthYear } from "@/lib/utils";
+import { useLanguage } from "@/lib/language-context";
+import type { Category, Expense, Budget } from "@/lib/types";
+import { Plus, Trash2, Search, Filter, AlertTriangle } from "lucide-react";
 
 export default function ExpensesPage() {
   const supabase = createClient();
+  const { t, locale } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [overBudgetWarning, setOverBudgetWarning] = useState(false);
 
   const [form, setForm] = useState({
     amount: "",
@@ -36,22 +40,44 @@ export default function ExpensesPage() {
   });
 
   const loadData = useCallback(async () => {
-    const [catRes, expRes] = await Promise.all([
+    const [catRes, expRes, budRes] = await Promise.all([
       supabase.from("categories").select("*").order("name"),
       supabase
         .from("expenses")
         .select("*, category:categories(*)")
         .order("date", { ascending: false })
         .limit(200),
+      supabase.from("budgets").select("*"),
     ]);
     if (catRes.data) setCategories(catRes.data);
     if (expRes.data) setExpenses(expRes.data);
+    if (budRes.data) setBudgets(budRes.data);
     setLoading(false);
   }, [supabase]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  function checkOverBudget() {
+    if (!form.category_id || !form.amount) {
+      setOverBudgetWarning(false);
+      return;
+    }
+    const budget = budgets.find(
+      (b) => b.category_id === form.category_id && b.period === "monthly"
+    );
+    if (!budget) {
+      setOverBudgetWarning(false);
+      return;
+    }
+    const currentMonth = getMonthYear();
+    const monthExpenses = expenses
+      .filter((e) => e.category_id === form.category_id && e.date.startsWith(currentMonth))
+      .reduce((sum, e) => sum + Number(e.amount), 0);
+    const newTotal = monthExpenses + parseFloat(form.amount || "0");
+    setOverBudgetWarning(newTotal > Number(budget.amount));
+  }
 
   async function handleAddExpense(e: React.FormEvent) {
     e.preventDefault();
@@ -77,6 +103,7 @@ export default function ExpensesPage() {
         category_id: "",
         date: new Date().toISOString().split("T")[0],
       });
+      setOverBudgetWarning(false);
       setDialogOpen(false);
       loadData();
     }
@@ -118,9 +145,9 @@ export default function ExpensesPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Expenses</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t("exp_title")}</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            Track and manage all your spending
+            {t("exp_subtitle")}
           </p>
         </div>
 
@@ -128,20 +155,20 @@ export default function ExpensesPage() {
           <DialogTrigger asChild>
             <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4" />
-              Add Expense
+              {t("exp_add")}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add New Expense</DialogTitle>
+              <DialogTitle>{t("exp_add_title")}</DialogTitle>
               <DialogDescription>
-                Enter the details of your expense below.
+                {t("exp_add_desc")}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddExpense} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Amount (&euro;)</Label>
+                  <Label htmlFor="amount">{t("exp_amount")} (€)</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -154,7 +181,7 @@ export default function ExpensesPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="date">Date</Label>
+                  <Label htmlFor="date">{t("exp_date")}</Label>
                   <Input
                     id="date"
                     type="date"
@@ -166,34 +193,37 @@ export default function ExpensesPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="place">Place / Store</Label>
+                <Label htmlFor="place">{t("exp_place")}</Label>
                 <Input
                   id="place"
-                  placeholder="e.g. McDonald's, H&M, Shell Gas Station"
+                  placeholder={t("exp_place_placeholder")}
                   value={form.place}
                   onChange={(e) => setForm({ ...form, place: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description (optional)</Label>
+                <Label htmlFor="description">{t("exp_description")}</Label>
                 <Input
                   id="description"
-                  placeholder="What did you buy?"
+                  placeholder={t("exp_desc_placeholder")}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>{t("exp_category")}</Label>
                 <Select
                   value={form.category_id}
-                  onValueChange={(val) => setForm({ ...form, category_id: val })}
+                  onValueChange={(val) => {
+                    setForm({ ...form, category_id: val });
+                    setTimeout(checkOverBudget, 0);
+                  }}
                   required
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a category" />
+                    <SelectValue placeholder={t("exp_select_category")} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
@@ -211,8 +241,15 @@ export default function ExpensesPage() {
                 </Select>
               </div>
 
+              {overBudgetWarning && (
+                <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <p className="text-sm text-amber-700">{t("exp_over_budget_warning")}</p>
+                </div>
+              )}
+
               <Button type="submit" className="w-full" disabled={saving || !form.category_id}>
-                {saving ? "Saving..." : "Add Expense"}
+                {saving ? t("common_loading") : overBudgetWarning ? t("exp_over_budget_continue") : t("exp_add")}
               </Button>
             </form>
           </DialogContent>
@@ -224,7 +261,7 @@ export default function ExpensesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by place, description, or category..."
+            placeholder={t("exp_search_placeholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -236,7 +273,7 @@ export default function ExpensesPage() {
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">{t("common_all")}</SelectItem>
             {categories.map((cat) => (
               <SelectItem key={cat.id} value={cat.id}>
                 {cat.name}
@@ -251,7 +288,7 @@ export default function ExpensesPage() {
         Object.entries(groupedByDate).map(([date, exps]) => (
           <div key={date} className="space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground sticky top-0 bg-background py-1">
-              {new Date(date + "T00:00:00").toLocaleDateString("en-US", {
+              {new Date(date + "T00:00:00").toLocaleDateString(locale === "de" ? "de-DE" : "en-US", {
                 weekday: "long",
                 month: "long",
                 day: "numeric",
@@ -308,7 +345,7 @@ export default function ExpensesPage() {
       ) : (
         <Card>
           <CardContent className="py-16 text-center">
-            <p className="text-muted-foreground">No expenses found. Click &quot;Add Expense&quot; to get started!</p>
+            <p className="text-muted-foreground">{t("exp_no_expenses_desc")}</p>
           </CardContent>
         </Card>
       )}

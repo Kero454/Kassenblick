@@ -16,11 +16,13 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { formatCurrency, getMonthYear } from "@/lib/utils";
+import { useLanguage } from "@/lib/language-context";
 import type { Category, Budget, Expense } from "@/lib/types";
 import { PiggyBank, Plus, Pencil, Trash2 } from "lucide-react";
 
 export default function BudgetsPage() {
   const supabase = createClient();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -192,7 +194,7 @@ export default function BudgetsPage() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className={over ? "text-destructive font-semibold" : "text-muted-foreground"}>
-                {formatCurrency(spent)} spent
+                {formatCurrency(spent)} {t("bud_spent")}
               </span>
               <span className="text-muted-foreground">
                 {formatCurrency(Number(budget.amount))}
@@ -204,8 +206,8 @@ export default function BudgetsPage() {
             />
             <p className="text-xs text-muted-foreground">
               {over
-                ? `Over budget by ${formatCurrency(spent - Number(budget.amount))}`
-                : `${formatCurrency(remaining)} remaining`}
+                ? `${formatCurrency(spent - Number(budget.amount))} ${t("bud_over")}`
+                : `${formatCurrency(remaining)} ${t("bud_remaining")}`}
             </p>
           </div>
         </CardContent>
@@ -217,21 +219,21 @@ export default function BudgetsPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Budgets</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t("bud_title")}</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            Set and track your spending limits
+            {t("bud_subtitle")}
           </p>
         </div>
         <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" />
-          Set Budget
+          {t("bud_set")}
         </Button>
       </div>
 
       <Tabs defaultValue="monthly">
         <TabsList>
-          <TabsTrigger value="monthly">Monthly</TabsTrigger>
-          <TabsTrigger value="weekly">Weekly</TabsTrigger>
+          <TabsTrigger value="monthly">{t("period_monthly")}</TabsTrigger>
+          <TabsTrigger value="weekly">{t("period_weekly")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="monthly">
@@ -245,9 +247,9 @@ export default function BudgetsPage() {
             <Card>
               <CardContent className="py-16 text-center">
                 <PiggyBank className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground">No monthly budgets set yet.</p>
+                <p className="text-muted-foreground">{t("bud_no_budgets")}</p>
                 <Button variant="outline" className="mt-4" onClick={openCreate}>
-                  <Plus className="h-4 w-4" /> Create Your First Budget
+                  <Plus className="h-4 w-4" /> {t("bud_set")}
                 </Button>
               </CardContent>
             </Card>
@@ -265,9 +267,9 @@ export default function BudgetsPage() {
             <Card>
               <CardContent className="py-16 text-center">
                 <PiggyBank className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-                <p className="text-muted-foreground">No weekly budgets set yet.</p>
+                <p className="text-muted-foreground">{t("bud_no_budgets")}</p>
                 <Button variant="outline" className="mt-4" onClick={openCreate}>
-                  <Plus className="h-4 w-4" /> Create Your First Budget
+                  <Plus className="h-4 w-4" /> {t("bud_set")}
                 </Button>
               </CardContent>
             </Card>
@@ -279,23 +281,23 @@ export default function BudgetsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingBudget ? "Edit Budget" : "Set New Budget"}</DialogTitle>
+            <DialogTitle>{editingBudget ? t("bud_edit_title") : t("bud_add_title")}</DialogTitle>
             <DialogDescription>
               {editingBudget
-                ? "Update the budget amount for this category."
-                : "Choose a category and set a spending limit."}
+                ? t("bud_edit_title")
+                : t("bud_subtitle")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             {!editingBudget && (
               <div className="space-y-2">
-                <Label>Category</Label>
+                <Label>{t("bud_category")}</Label>
                 <Select
                   value={form.category_id}
                   onValueChange={(val) => setForm({ ...form, category_id: val })}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a category" />
+                    <SelectValue placeholder={t("bud_select_category")} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
@@ -315,7 +317,7 @@ export default function BudgetsPage() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="budget-amount">Budget Amount (&euro;)</Label>
+              <Label htmlFor="budget-amount">{t("bud_amount")} (€)</Label>
               <Input
                 id="budget-amount"
                 type="number"
@@ -329,7 +331,7 @@ export default function BudgetsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>Period</Label>
+              <Label>{t("bud_period")}</Label>
               <Select
                 value={form.period}
                 onValueChange={(val: "weekly" | "monthly") =>
@@ -340,8 +342,8 @@ export default function BudgetsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">{t("period_monthly")}</SelectItem>
+                  <SelectItem value="weekly">{t("period_weekly")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -351,7 +353,7 @@ export default function BudgetsPage() {
               className="w-full"
               disabled={saving || (!editingBudget && !form.category_id)}
             >
-              {saving ? "Saving..." : editingBudget ? "Update Budget" : "Create Budget"}
+              {saving ? t("common_loading") : editingBudget ? t("common_save") : t("bud_set")}
             </Button>
           </form>
         </DialogContent>

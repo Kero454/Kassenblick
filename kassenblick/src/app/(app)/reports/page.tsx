@@ -8,6 +8,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { formatCurrency } from "@/lib/utils";
+import { useLanguage } from "@/lib/language-context";
 import type { Category, Expense } from "@/lib/types";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -21,6 +22,7 @@ const currencyFormatter = (value: any) => formatCurrency(Number(value));
 
 export default function ReportsPage() {
   const supabase = createClient();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
@@ -154,9 +156,9 @@ export default function ReportsPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Reports</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t("rep_title")}</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            Detailed spending analysis
+            {t("rep_subtitle")}
           </p>
         </div>
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
@@ -178,19 +180,19 @@ export default function ReportsPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="p-5 text-center">
-            <p className="text-sm text-muted-foreground">Total Spent</p>
+            <p className="text-sm text-muted-foreground">{t("rep_total_spent")}</p>
             <p className="text-2xl font-bold mt-1">{formatCurrency(totalSpent)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-5 text-center">
-            <p className="text-sm text-muted-foreground">Transactions</p>
+            <p className="text-sm text-muted-foreground">{t("dash_transactions")}</p>
             <p className="text-2xl font-bold mt-1">{expenses.length}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-5 text-center">
-            <p className="text-sm text-muted-foreground">Daily Average</p>
+            <p className="text-sm text-muted-foreground">{t("rep_daily_average")}</p>
             <p className="text-2xl font-bold mt-1">{formatCurrency(avgPerDay)}</p>
           </CardContent>
         </Card>
@@ -201,7 +203,7 @@ export default function ReportsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
-            Daily Spending Trend
+            {t("rep_spending_trend")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -237,7 +239,7 @@ export default function ReportsPage() {
         {/* Category Breakdown */}
         <Card>
           <CardHeader>
-            <CardTitle>Category Breakdown</CardTitle>
+            <CardTitle>{t("rep_category_breakdown")}</CardTitle>
           </CardHeader>
           <CardContent>
             {categoryBreakdown.length > 0 ? (
@@ -313,7 +315,7 @@ export default function ReportsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <MapPin className="h-5 w-5" />
-              Top Places
+              {t("rep_top_places")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -351,7 +353,7 @@ export default function ReportsPage() {
       {weeklyData.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Weekly Comparison</CardTitle>
+            <CardTitle>{t("rep_weekly_comparison")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64">

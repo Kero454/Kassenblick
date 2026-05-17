@@ -4,18 +4,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language-context";
+import { TranslationKey } from "@/lib/translations";
 import {
   LayoutDashboard, Receipt, PiggyBank, Tags, BarChart3,
-  LogOut, Wallet, Menu, X,
+  LogOut, Wallet, Menu, X, Globe,
 } from "lucide-react";
 import { useState } from "react";
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/expenses", label: "Expenses", icon: Receipt },
-  { href: "/budgets", label: "Budgets", icon: PiggyBank },
-  { href: "/categories", label: "Categories", icon: Tags },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
+const navItems: { href: string; labelKey: TranslationKey; icon: typeof LayoutDashboard }[] = [
+  { href: "/dashboard", labelKey: "nav_dashboard", icon: LayoutDashboard },
+  { href: "/expenses", labelKey: "nav_expenses", icon: Receipt },
+  { href: "/budgets", labelKey: "nav_budgets", icon: PiggyBank },
+  { href: "/categories", labelKey: "nav_categories", icon: Tags },
+  { href: "/reports", labelKey: "nav_reports", icon: BarChart3 },
 ];
 
 export function Sidebar() {
@@ -23,11 +25,16 @@ export function Sidebar() {
   const router = useRouter();
   const supabase = createClient();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { locale, setLocale, t } = useLanguage();
 
   async function handleLogout() {
     await supabase.auth.signOut();
     router.push("/login");
     router.refresh();
+  }
+
+  function toggleLanguage() {
+    setLocale(locale === "en" ? "de" : "en");
   }
 
   const nav = (
@@ -55,19 +62,26 @@ export function Sidebar() {
               )}
             >
               <item.icon className="h-5 w-5 shrink-0" />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           );
         })}
       </nav>
 
-      <div className="px-3 pb-6">
+      <div className="px-3 pb-6 space-y-1">
+        <button
+          onClick={toggleLanguage}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full cursor-pointer"
+        >
+          <Globe className="h-5 w-5 shrink-0" />
+          {t("lang_switch")}
+        </button>
         <button
           onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all w-full cursor-pointer"
         >
           <LogOut className="h-5 w-5 shrink-0" />
-          Sign Out
+          {t("nav_signout")}
         </button>
       </div>
     </>

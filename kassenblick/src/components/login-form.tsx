@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/language-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,7 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const supabase = createClient();
+  const { t } = useLanguage();
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -49,13 +51,13 @@ export function LoginForm() {
 
         <Card>
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl">Welcome back</CardTitle>
-            <CardDescription>Sign in to your account to continue</CardDescription>
+            <CardTitle className="text-2xl">{t("auth_welcome_back")}</CardTitle>
+            <CardDescription>{t("auth_sign_in_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("auth_email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -66,7 +68,7 @@ export function LoginForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth_password")}</Label>
                 <Input
                   id="password"
                   type="password"
@@ -85,14 +87,14 @@ export function LoginForm() {
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Sign In
+                {t("auth_sign_in")}
               </Button>
             </form>
 
             <p className="text-center text-sm text-muted-foreground mt-6">
-              Don&apos;t have an account?{" "}
+              {t("auth_no_account")}{" "}
               <Link href="/signup" className="text-primary font-medium hover:underline">
-                Sign up
+                {t("auth_signup_link")}
               </Link>
             </p>
           </CardContent>

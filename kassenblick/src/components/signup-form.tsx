@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/lib/language-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +21,7 @@ export function SignupForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const supabase = createClient();
+  const { t } = useLanguage();
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -28,31 +30,31 @@ export function SignupForm() {
     setLoading(true);
 
     if (username.length < 3) {
-      setError("Username must be at least 3 characters");
+      setError(t("auth_username_error"));
       setLoading(false);
       return;
     }
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters");
+      setError(t("auth_password_length"));
       setLoading(false);
       return;
     }
 
     if (!/[A-Z]/.test(password)) {
-      setError("Password must contain at least one uppercase letter");
+      setError(t("auth_password_uppercase"));
       setLoading(false);
       return;
     }
 
     if (!/[0-9]/.test(password)) {
-      setError("Password must contain at least one number");
+      setError(t("auth_password_number"));
       setLoading(false);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t("auth_password_mismatch"));
       setLoading(false);
       return;
     }
@@ -70,7 +72,7 @@ export function SignupForm() {
       setError(error.message);
       setLoading(false);
     } else {
-      setSuccess("Check your email for a confirmation link to complete your registration.");
+      setSuccess(t("auth_check_email"));
       setLoading(false);
     }
   }
@@ -87,13 +89,13 @@ export function SignupForm() {
 
         <Card>
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl">Create your account</CardTitle>
-            <CardDescription>Start tracking your spending today</CardDescription>
+            <CardTitle className="text-2xl">{t("auth_create_title")}</CardTitle>
+            <CardDescription>{t("auth_create_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSignup} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username">{t("auth_username")}</Label>
                 <Input
                   id="username"
                   type="text"
@@ -104,7 +106,7 @@ export function SignupForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("auth_email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -115,7 +117,7 @@ export function SignupForm() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("auth_password")}</Label>
                 <Input
                   id="password"
                   type="password"
@@ -126,11 +128,11 @@ export function SignupForm() {
                   minLength={8}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Min 8 characters, 1 uppercase letter, 1 number
+                  {t("auth_password_hint")}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Label htmlFor="confirmPassword">{t("auth_confirm_password")}</Label>
                 <Input
                   id="confirmPassword"
                   type="password"
@@ -156,14 +158,14 @@ export function SignupForm() {
 
               <Button type="submit" className="w-full" disabled={loading || !!success}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Create Account
+                {t("auth_sign_up")}
               </Button>
             </form>
 
             <p className="text-center text-sm text-muted-foreground mt-6">
-              Already have an account?{" "}
+              {t("auth_have_account")}{" "}
               <Link href="/login" className="text-primary font-medium hover:underline">
-                Sign in
+                {t("auth_signin_link")}
               </Link>
             </p>
           </CardContent>

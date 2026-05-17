@@ -10,6 +10,7 @@ import { CategoryIcon, availableIcons } from "@/components/category-icon";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
+import { useLanguage } from "@/lib/language-context";
 import type { Category } from "@/lib/types";
 import { Plus, Pencil, Trash2, Tags } from "lucide-react";
 
@@ -21,6 +22,7 @@ const colorOptions = [
 
 export default function CategoriesPage() {
   const supabase = createClient();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -98,14 +100,14 @@ export default function CategoriesPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Categories</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t("cat_title")}</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            Organize your expenses into categories
+            {t("cat_subtitle")}
           </p>
         </div>
         <Button onClick={openCreate} className="w-full sm:w-auto">
           <Plus className="h-4 w-4" />
-          Add Category
+          {t("cat_add")}
         </Button>
       </div>
 
@@ -152,7 +154,7 @@ export default function CategoriesPage() {
         <Card>
           <CardContent className="py-16 text-center">
             <Tags className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-            <p className="text-muted-foreground">No categories yet.</p>
+            <p className="text-muted-foreground">{t("cat_no_categories")}</p>
           </CardContent>
         </Card>
       )}
@@ -160,17 +162,17 @@ export default function CategoriesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Category" : "Add Category"}</DialogTitle>
+            <DialogTitle>{editing ? t("cat_edit_title") : t("cat_add_title")}</DialogTitle>
             <DialogDescription>
-              {editing ? "Update this category's details." : "Create a new spending category."}
+              {t("cat_subtitle")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="cat-name">Name</Label>
+              <Label htmlFor="cat-name">{t("cat_name")}</Label>
               <Input
                 id="cat-name"
-                placeholder="e.g. Fast Food, Gym, Insurance"
+                placeholder={t("cat_name_placeholder")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 required
@@ -231,7 +233,7 @@ export default function CategoriesPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={saving || !form.name}>
-              {saving ? "Saving..." : editing ? "Update Category" : "Create Category"}
+              {saving ? t("common_loading") : editing ? t("common_save") : t("cat_add")}
             </Button>
           </form>
         </DialogContent>
