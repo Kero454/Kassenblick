@@ -14,7 +14,9 @@ export function SignupForm() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const supabase = createClient();
@@ -22,10 +24,35 @@ export function SignupForm() {
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
 
     if (username.length < 3) {
       setError("Username must be at least 3 characters");
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
+      setLoading(false);
+      return;
+    }
+
+    if (!/[A-Z]/.test(password)) {
+      setError("Password must contain at least one uppercase letter");
+      setLoading(false);
+      return;
+    }
+
+    if (!/[0-9]/.test(password)) {
+      setError("Password must contain at least one number");
+      setLoading(false);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match");
       setLoading(false);
       return;
     }
@@ -35,6 +62,7 @@ export function SignupForm() {
       password,
       options: {
         data: { username },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
       },
     });
 
@@ -42,8 +70,8 @@ export function SignupForm() {
       setError(error.message);
       setLoading(false);
     } else {
-      router.push("/dashboard");
-      router.refresh();
+      setSuccess("Check your email for a confirmation link to complete your registration.");
+      setLoading(false);
     }
   }
 
@@ -95,7 +123,22 @@ export function SignupForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Min 8 characters, 1 uppercase letter, 1 number
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={8}
                 />
               </div>
 
@@ -105,7 +148,13 @@ export function SignupForm() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
+              {success && (
+                <div className="text-sm text-emerald-600 bg-emerald-500/10 p-3 rounded-lg">
+                  {success}
+                </div>
+              )}
+
+              <Button type="submit" className="w-full" disabled={loading || !!success}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create Account
               </Button>
